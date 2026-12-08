@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Contagem Nada é por Acaso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400;700&family=Jost:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: palco vertical 478x850 (formato da animação), canvas atrás, textos em HTML por cima. */
+:root{
+  --ink:#000;
+  --white:#f4f2ff;
+  --lav:#b9b4ff;
+  --dim:#9a96c4;
+  --line:rgba(185,180,255,.26);
+  --display:'Antonio','Oswald','Arial Narrow',sans-serif;
+  --body:'Jost',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+html,body{height:100%;margin:0;background:var(--ink);color:var(--white);color-scheme:dark;font-family:var(--body)}
+body{display:flex;align-items:center;justify-content:center;overflow:hidden}
+#stage{
+  position:relative;container-type:inline-size;background:#000;overflow:hidden;
+  width:min(100vw,calc(100vh*478/850));
+  width:min(100vw,calc(100dvh*478/850));
+  aspect-ratio:478/850;
+}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation}
+
+.ui{position:absolute;left:0;right:0;--u:calc(100cqw/478);opacity:0;pointer-events:none}
+
+#top{top:calc(var(--u)*46);text-align:center;transform-origin:50% 35%}
+.kicker{margin:0;font:500 calc(var(--u)*14)/1 var(--body);letter-spacing:.52em;padding-left:.52em}
+.sub{margin:calc(var(--u)*10) 0 0;font:400 calc(var(--u)*13)/1 var(--body);letter-spacing:.18em;color:var(--dim);text-transform:uppercase}
+#clock{display:flex;justify-content:center;gap:calc(var(--u)*14);margin-top:calc(var(--u)*14)}
+.unit{display:flex;flex-direction:column;align-items:center;min-width:calc(var(--u)*76)}
+.num{font:400 calc(var(--u)*52)/1 var(--display);font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.lab{font:500 calc(var(--u)*11)/1 var(--body);letter-spacing:.32em;padding-left:.32em;color:var(--dim);margin-top:calc(var(--u)*8)}
+#todayMsg{display:none;margin-top:calc(var(--u)*20);font:700 calc(var(--u)*62)/1 var(--display);letter-spacing:.08em}
+.is-today #clock{display:none}
+.is-today #todayMsg{display:block}
+#next{margin:calc(var(--u)*12) 0 0;font:400 calc(var(--u)*13)/1.2 var(--body);color:var(--lav)}
+
+#shows{bottom:calc(var(--u)*20);left:calc(var(--u)*28);right:calc(var(--u)*28)}
+.row{display:grid;grid-template-columns:calc(var(--u)*124) 1fr auto;align-items:center;height:calc(var(--u)*40);border-top:1px solid var(--line)}
+.row.past{opacity:.45}
+.d{display:flex;align-items:baseline;gap:calc(var(--u)*7)}
+.d b{font:400 calc(var(--u)*26)/1 var(--display)}
+.d span{white-space:nowrap;font:500 calc(var(--u)*11)/1 var(--body);letter-spacing:.14em;color:var(--dim)}
+.who{display:flex;padding-left:calc(var(--u)*6)}
+.who img{width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:50%;object-fit:cover;border:calc(var(--u)*1.6) solid #05050f;margin-left:calc(var(--u)*-7);background:#222}
+.who img:first-child{margin-left:0}
+.left{font:500 calc(var(--u)*13)/1 var(--body);font-variant-numeric:tabular-nums;color:var(--white)}
+
+#toast{position:absolute;--u:calc(100cqw/478);left:50%;bottom:calc(var(--u)*196);transform:translateX(-50%);max-width:calc(var(--u)*420);width:max-content;text-align:center;
+  padding:calc(var(--u)*8) calc(var(--u)*16);border-radius:99px;background:rgba(20,18,50,.88);border:1px solid var(--line);
+  font:500 calc(var(--u)*13)/1.25 var(--body);opacity:0;pointer-events:none;transition:opacity .25s ease}
+#toast.show{opacity:1}
+
+#replay{position:absolute;top:calc(100cqw/478*10);right:calc(100cqw/478*12);z-index:3;cursor:pointer;
+  font:500 calc(100cqw/478*11)/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+  background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:99px;padding:calc(100cqw/478*7) calc(100cqw/478*11)}
+#replay:hover{color:var(--white)}
+#replay[hidden],#sound[hidden]{display:none}
+/* Final: os textos do cabeçalho viram a tela inteira e fica só a contagem */
+#finale{position:absolute;inset:0;--u:calc(100cqw/478);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  text-align:center;opacity:0;pointer-events:none;padding:0 calc(var(--u)*20)}
+#finale .fk{margin:0;font:500 calc(var(--u)*17)/1 var(--body);letter-spacing:.5em;padding-left:.5em}
+#finale .fs{margin:calc(var(--u)*14) 0 0;font:400 calc(var(--u)*14)/1 var(--body);letter-spacing:.2em;color:var(--lav);text-transform:uppercase}
+#fclock{display:flex;justify-content:center;margin-top:calc(var(--u)*44);width:100%}
+#fwrap{display:flex;justify-content:center;align-items:flex-start;gap:calc(var(--u)*18);flex-wrap:nowrap;font-size:80px}
+.fu{display:flex;flex-direction:column;align-items:center}
+.fn{font:400 1em/1 var(--display);white-space:nowrap}
+.fn i{display:inline-block;width:calc(var(--dw,.5)*1em);text-align:center;font-style:normal}
+.fl{margin-top:calc(var(--u)*14);font:500 calc(var(--u)*14)/1 var(--body);letter-spacing:.3em;padding-left:.3em;color:var(--dim);white-space:nowrap}
+#ftoday{display:none;margin-top:calc(var(--u)*44);font:700 calc(var(--u)*140)/1 var(--display);letter-spacing:.06em}
+.is-today #fclock{display:none}
+.is-today #ftoday{display:block}
+#sound{position:absolute;top:calc(100cqw/478*10);left:calc(100cqw/478*12);z-index:3;cursor:pointer;
+  font:500 calc(100cqw/478*11)/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--dim);
+  background:rgba(0,0,0,.35);border:1px solid var(--line);border-radius:99px;padding:calc(100cqw/478*7) calc(100cqw/478*11)}
+#sound:hover{color:var(--white)}
+#sound:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+#start{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(100cqw/478*10);
+  padding-top:calc(100cqw/478*130);background:transparent;border:0;color:var(--white);cursor:pointer;font-family:var(--body)}
+#start[hidden]{display:none}
+#start .t{font:500 calc(100cqw/478*14)/1 var(--body);letter-spacing:.42em;padding-left:.42em;text-transform:uppercase}
+#start .h{font:400 calc(100cqw/478*12)/1 var(--body);letter-spacing:.14em;color:var(--dim)}
+#start:focus-visible{outline:2px solid var(--lav);outline-offset:-6px}
+#replay:focus-visible,canvas:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.ui{transition:none}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <canvas id="cv" role="img" aria-label="Fotos de Kayo, Irae, Dayane e Daniel orbitando três anéis, aproximando-se do centro conforme o show chega" tabindex="0"></canvas>
+
+  <header id="top" class="ui">
+    <p class="kicker">NADA É POR ACASO</p>
+    <p class="sub">Sandy &amp; Junior · Julho de 2027</p>
+    <div id="clock" aria-live="off">
+      <div class="unit"><span class="num" id="dd">000</span><span class="lab">DIAS</span></div>
+      <div class="unit"><span class="num" id="hh">00</span><span class="lab">HORAS</span></div>
+      <div class="unit"><span class="num" id="mm">00</span><span class="lab">MIN</span></div>
+      <div class="unit"><span class="num" id="ss">00</span><span class="lab">SEG</span></div>
+    </div>
+    <div id="todayMsg">É HOJE</div>
+    <p id="next"></p>
+  </header>
+
+  <div id="toast" role="status"></div>
+  <section id="shows" class="ui" aria-label="Datas dos shows"></section>
+
+  <section id="finale">
+    <p class="fk">NADA É POR ACASO</p>
+    <p class="fs">Sandy &amp; Junior · Julho de 2027</p>
+    <div id="fclock"><div id="fwrap">
+      <div class="fu"><span class="fn" id="fdd">000</span><span class="fl">DIAS</span></div>
+      <div class="fu"><span class="fn" id="fhh">00</span><span class="fl">HORAS</span></div>
+      <div class="fu"><span class="fn" id="fmm">00</span><span class="fl">MIN</span></div>
+      <div class="fu"><span class="fn" id="fss">00</span><span class="fl">SEG</span></div>
+    </div></div>
+    <div id="ftoday">É HOJE</div>
+  </section>
+
+  <button id="start" type="button"><span class="t">Toque para começar</span><span class="h">ligue o som</span></button>
+  <button id="replay" type="button" hidden>Pular</button>
+  <button id="sound" type="button" hidden>Som ligado</button>
+  <audio id="track" src="trilha.mp3" preload="auto"></audio>
+</main>
+
+<script>
+(() => {
+'use strict';
+
+/* ---------- Dados (edite aqui) ---------- */
+const DAY = 864e5;
+const START = Date.parse('2026-12-02T00:00:00-03:00');          // dia em que a contagem começou
+const PEOPLE = [
+  // ring: anel de saída (0-2) · spread: tamanho da órbita · slot: posição angular para ninguém se sobrepor
+  { id:'daniel', name:'Daniel', photo:'photos/daniel.jpg', shows:['2027-07-11','2027-07-25'], ring:0, spread:1.0, slot:0 },
+  { id:'kayo', name:'Kayo', photo:'photos/kayo.jpg', shows:['2027-07-09'], ring:1, spread:0.45, slot:1 },
+  { id:'dayane', name:'Dayane', photo:'photos/dayane.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:2 },
+  { id:'junior', name:'Junior', photo:'photos/junior.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:3 },
+  { id:'marcela', name:'Marcela', photo:'photos/marcela.jpg', shows:['2027-07-09'], ring:1, spread:0.45, slot:4 },
+  { id:'alef', name:'Alef', photo:'photos/alef.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:5 },
+  { id:'luis', name:'Luis', photo:'photos/luis.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:6 },
+  { id:'isis', name:'Isis', photo:'photos/isis.jpg', shows:['2027-07-25'], ring:1, spread:0.6, slot:7 },
+  { id:'matheus', name:'Matheus', photo:'photos/matheus.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:8 },
+  { id:'rebecca', name:'Rebecca', photo:'photos/rebecca.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:9 },
+  { id:'leopoldo', name:'Leopoldo', photo:'photos/leopoldo.jpg', shows:['2027-07-09','2027-07-11'], ring:1, spread:0.45, slot:10 },
+  { id:'hafisa', name:'Hafisa', photo:'photos/hafisa.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:11 },
+  { id:'irae', name:'Iraê', photo:'photos/irae.jpg', shows:['2027-07-01','2027-07-23'], ring:0, spread:0.6, slot:12 }
+];
+const TIME = { '2027-07-01': '19:30' };   // horário de Brasília; sem entrada = 00:00
+const CITY = {};   // ex.: CITY['2027-07-01'] = 'Brasília'
+
+/* ---------- Geometria da animação original ---------- */
+const W = 478, H = 850, CX = 239, CY = [333, 424, 514], R = 58, CMID = 424;
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const K = (a, t) => { if (t <= a[0][0]) return a[0][1]; for (let i = 1; i < a.length; i++) if (t <= a[i][0]) { const u = (t - a[i-1][0]) / (a[i][0] - a[i-1][0]); const s = u*u*(3-2*u); return a[i-1][1] + (a[i][1] - a[i-1][1]) * s } return a[a.length-1][1] };
+const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const eo = u => 1 - Math.pow(1 - cl(u), 3);
+const P = (k, t) => { t = cl(t, k[0][0], k[k.length-1][0]); let i = 1; while (i < k.length-1 && t > k[i][0]) i++; const a = k[i-1], b = k[i], h = b[0]-a[0], u = (t-a[0])/h;
+  const m = j => { const p = k[Math.max(0, j-1)], n = k[Math.min(k.length-1, j+1)]; return [(n[1]-p[1])/(n[0]-p[0]), (n[2]-p[2])/(n[0]-p[0])] };
+  const m0 = m(i-1), m1 = m(i), u2 = u*u, u3 = u2*u, h00 = 2*u3-3*u2+1, h10 = u3-2*u2+u, h01 = -2*u3+3*u2, h11 = u3-u2;
+  return [h00*a[1]+h10*h*m0[0]+h01*b[1]+h11*h*m1[0], h00*a[2]+h10*h*m0[1]+h01*b[2]+h11*h*m1[1]] };
+const A = [[0.95,174,-6],[1.0,168,16],[1.2,158,60],[1.4,148,105],[1.6,141,138],[1.8,129,189],[2.0,118,237],[2.2,107,286],[2.4,93,345],[2.6,80,423],[2.8,100,501],[3.0,156,560],[3.2,245,587],[3.4,334,561],[3.6,399,479],[3.8,370,383],[4.0,285,337],[4.4,262,352],[4.8,239,333]];
+const B = [[0.55,245,862],[0.6,246,848],[0.8,252,806],[1.0,258,757],[1.2,266,703],[1.4,277,654],[1.6,284,623],[1.8,294,596],[2.0,304,573],[2.2,315,545],[2.4,327,506],[2.6,331,474],[2.8,329,438],[3.0,318,403],[3.2,292,367],[3.4,247,339],[3.6,153,354],[3.8,117,477],[4.0,200,540],[4.4,225,526],[4.8,239,514]];
+const OD = [[-1.15, 0.9], [3.5, 0.5], [0.25, 0.6]];
+const INTRO_END = 6.92;
+
+/* ---------- Canvas ---------- */
+const stage = document.getElementById('stage');
+const cv = document.getElementById('cv');
+const c = cv.getContext('2d');
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  cv.width = Math.round(stage.clientWidth * dpr);
+  cv.height = Math.round(stage.clientHeight * dpr);
+  c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+}
+new ResizeObserver(resize).observe(stage);
+resize();
+
+function dot(x, y, r, a, gl) {
+  if (a <= 0) return;
+  if (gl > 0) { const g = c.createRadialGradient(x, y, 0, x, y, gl); g.addColorStop(0, `rgba(185,176,255,${0.55*a})`); g.addColorStop(1, 'rgba(120,100,255,0)'); c.fillStyle = g; c.beginPath(); c.arc(x, y, gl, 0, 7); c.fill(); }
+  c.fillStyle = `rgba(255,255,255,${a})`; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+}
+function glowOnly(x, y, gl, a, color) {
+  const g = c.createRadialGradient(x, y, 0, x, y, gl); g.addColorStop(0, color.replace('A', a)); g.addColorStop(1, 'rgba(100,90,255,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, gl, 0, 7); c.fill();
+}
+function arcDraw(cy, p, rot, al) {
+  if (p <= 0) return;
+  const L = Math.PI*2*eo(p), tail = -Math.PI/2 + rot - (1 - eo(p))*1.2*Math.PI;
+  c.strokeStyle = `rgba(235,232,255,${al})`; c.lineWidth = 1.5; c.lineCap = 'round';
+  c.beginPath(); c.arc(CX, cy, R, tail, tail + Math.min(L, Math.PI*2)); c.stroke();
+}
+function dashedRings(al) {
+  c.save(); c.setLineDash([1, 3.2]); c.lineCap = 'round'; c.strokeStyle = `rgba(235,232,255,${al})`; c.lineWidth = 1.2;
+  for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(CX, CY[i], R + 0.5, -Math.PI/2 + 0.4, Math.PI*0.9); c.stroke(); }
+  c.restore();
+}
+function clearBlack() { c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'lighter'; }
+
+/* ---------- Abertura (animação original, portada sem React) ---------- */
+function drawIntro(t) {
+  clearBlack();
+  const g = K([[4.3,0],[4.9,1.4],[5.05,1.7],[5.4,0.5],[6.2,0.7],[6.5,1.2],[6.62,3.2],[6.72,14]], t);
+  const cr = K([[0.2,0],[0.45,2.5],[0.6,4.4],[4.4,4.4],[5.0,6.2],[5.5,5],[6.4,6.8]], t);
+  const glow = g > 0 ? 10 + g*14 : (t > 0.4 ? 8 : 0);
+  dot(CX, CY[1], cr, K([[0.2,0],[0.6,1]], t), glow);
+  const tr = (k, t0) => { if (t < t0) return; const p = P(k, t); const a = cl((t - t0)/0.12); const end = t > 4.8; dot(p[0], p[1], end ? (t > 6.4 ? 4.6 : 4.2) : 4.4, a, 6 + (end ? 1 : 0)); };
+  tr(A, 0.95); tr(B, 0.55);
+  const st = [4.82, 4.92, 5.0];
+  for (let i = 0; i < 3; i++) arcDraw(CY[i], cl((t - st[i])/0.5), i*0.5, 0.75*K([[0,1],[6.2,1],[6.5,1.3]], t));
+  if (t > 5.3) dashedRings(K([[5.3,0],[6.2,0.9]], t));
+  const da = K([[5.2,0],[5.5,1]], t);
+  for (let i = 0; i < 3; i++) { const a = OD[i][0] + (t - 5.3)*0.12*(i === 1 ? -1 : 1); dot(CX + R*Math.cos(a), CY[i] + R*Math.sin(a), K([[5.2,1.2],[6.4,3.2]], t), da, K([[5.2,0],[6.4,6]], t)); }
+  const ax = K([[5.85,0],[6.4,1]], t);
+  if (ax > 0) {
+    const hh = t < 6.4 ? ax*196 : K([[6.4,196],[6.75,360]], t);
+    const g2 = c.createLinearGradient(0, CY[1]-hh, 0, CY[1]+hh);
+    g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.12, 'rgba(255,255,255,0.9)'); g2.addColorStop(0.88, 'rgba(255,255,255,0.9)'); g2.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = g2; c.fillRect(CX - 0.7, CY[1] - hh, 1.4, hh*2);
+  }
+  const fl = K([[6.6,0],[6.82,1]], t);
+  if (fl > 0) { c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(252,250,255,${fl})`; c.fillRect(0, 0, W, H); }
+}
+
+/* ---------- Tempo dos shows ---------- */
+const dayStart = d => Date.parse(d + 'T00:00:00-03:00');
+const parseDay = d => Date.parse(d + 'T' + (TIME[d] || '00:00') + ':00-03:00');   // instante do show
+const ALL = [...new Set(PEOPLE.flatMap(p => p.shows))].sort().map(d => ({
+  date: d, start: parseDay(d), end: dayStart(d) + DAY, who: PEOPLE.filter(p => p.shows.includes(d))
+}));
+PEOPLE.forEach(p => { p.img = new Image(); p.img.src = p.photo; });
+
+const MES = ['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
+const wdFmt = new Intl.DateTimeFormat('pt-BR', { weekday: 'short', timeZone: 'America/Sao_Paulo' });
+const wd = d => wdFmt.format(new Date(d + 'T12:00:00-03:00')).replace('.', '').toUpperCase();
+const daysLeft = d => Math.floor((parseDay(d) - Date.now()) / DAY);
+const dm = d => d.slice(8, 10) + '/' + d.slice(5, 7);
+const joinNames = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' e ' + a[a.length-1];
+function leftText(d) {
+  const s = ALL.find(x => x.date === d), now = Date.now();
+  if (now >= s.end) return 'já foi';
+  if (now >= s.start) return 'hoje';
+  const diff = s.start - now, n = Math.floor(diff / DAY);
+  if (n >= 1) return `em ${n} dia${n > 1 ? 's' : ''}`;
+  const h = Math.floor(diff / 36e5);
+  return h >= 1 ? `em ${h} h` : 'em instantes';
+}
+
+function legInfo(p, now) {
+  let prev = START, next = null;
+  for (const d of p.shows) { const t = parseDay(d); if (now < t) { next = t; break; } prev = t; }
+  if (next === null) return { s: 0, nextDate: null };
+  const k = prev === START ? 1 : 0.4;
+  const nd = p.shows.find(d => parseDay(d) === next);
+  return { s: cl(k*(next - now)/(next - prev)), nextDate: nd };
+}
+
+/* ---------- Cena da contagem ---------- */
+const hits = [];
+function drawMain(tm, e) {
+  clearBlack();
+  const now = Date.now(), pf = (performance.now()/1000) % 1;
+  // brilhos de fundo
+  [[40, 800, 360, 'rgba(40,70,255,.20)'], [450, 90, 300, 'rgba(150,90,255,.15)'], [CX, CMID, 250, 'rgba(120,100,255,.13)']].forEach(([x, y, r, col]) => {
+    const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  });
+  // eixo, anéis e ponto central
+  const g2 = c.createLinearGradient(0, CMID-236, 0, CMID+236);
+  g2.addColorStop(0, 'rgba(255,255,255,0)'); g2.addColorStop(0.16, 'rgba(255,255,255,.45)'); g2.addColorStop(0.84, 'rgba(255,255,255,.45)'); g2.addColorStop(1, 'rgba(255,255,255,0)');
+  c.fillStyle = g2; c.fillRect(CX - 0.7, CMID - 236, 1.4, 472);
+  for (let i = 0; i < 3; i++) arcDraw(CY[i], 1, i*0.5, 0.9);
+  dashedRings(0.85);
+  dot(CX, CMID, 4.6 + 2*Math.exp(-pf*5), 1, 22 + 10*Math.exp(-pf*4));
+
+  // bolinhas com foto
+  hits.length = 0;
+  const speed = REDUCED ? 0.2 : 1;
+  PEOPLE.forEach((p, idx) => {
+    const info = legInfo(p, now);
+    const out = eo((tm - 0.2 - idx*0.12)/1.8);          // sai do anel e vai até a distância do dia de hoje
+    const k = eo((tm - 0.35 - idx*0.12)/1.3);            // a foto aparece
+    const s = info.s * out;
+    const q = Math.pow(s, 0.85);
+    const dir = p.ring === 1 ? -1 : 1;
+    const w = (0.22 + 0.55*(1 - info.s))*speed;
+    const th0 = p.slot*2*Math.PI/PEOPLE.length + (INTRO_END - 5.3)*0.12*dir;
+    const th = th0 + dir*tm*w;
+    const rx = R + (186 - R)*p.spread*q, ry = R + (172 - R)*p.spread*q, cy = CY[p.ring] + (CMID - CY[p.ring])*q;
+    const x = CX + rx*Math.cos(th), y = cy + ry*Math.sin(th);
+    // rastro
+    for (let j = 1; j <= 12; j++) {
+      const a = th - dir*j*0.07*(0.6 + w);
+      const f = 1 - j/13;
+      dot(CX + rx*Math.cos(a), cy + ry*Math.sin(a), 1.2 + 3.2*f, 0.22*f*k, 0);
+    }
+    const rad = 3.2 + 17.8*k;
+    glowOnly(x, y, 26 + 10*Math.exp(-pf*3)*(1 - info.s), 0.5*Math.max(k, 0.5), 'rgba(185,176,255,A)');
+    c.globalCompositeOperation = 'source-over';
+    c.fillStyle = `rgba(255,255,255,${1 - k})`; c.beginPath(); c.arc(x, y, rad, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.arc(x, y, rad, 0, 7); c.clip(); c.globalAlpha = k;
+    if (p.img.complete && p.img.naturalWidth) c.drawImage(p.img, x - rad, y - rad, rad*2, rad*2);
+    else { c.fillStyle = '#2a2850'; c.fillRect(x - rad, y - rad, rad*2, rad*2); }
+    c.restore();
+    c.strokeStyle = `rgba(255,255,255,${0.4 + 0.6*k})`; c.lineWidth = 1.6; c.beginPath(); c.arc(x, y, rad, 0, 7); c.stroke();
+    if (k > 0.2) {
+      c.globalAlpha = k; c.fillStyle = 'rgba(244,242,255,.95)'; c.font = '500 11px Jost, system-ui, sans-serif'; c.textAlign = 'center';
+      try { c.letterSpacing = '1.5px'; } catch (e) {}
+      c.fillText(p.name.toUpperCase(), x, y + rad + 14);
+      try { c.letterSpacing = '0px'; } catch (e) {}
+      c.globalAlpha = 1;
+    }
+    c.globalCompositeOperation = 'lighter';
+    hits.push({ p, x, y, info });
+  });
+
+  // clarão da abertura se desfazendo
+  if (tm < 1.6) {
+    const u = tm/1.6;
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(252,250,255,${(1 - u)*(1 - u)})`; c.fillRect(0, 0, W, H);
+  }
+  // final: a cena some e sobra só um brilho suave atrás da contagem
+  if (e > 0) {
+    c.globalCompositeOperation = 'source-over'; c.fillStyle = `rgba(0,0,0,${cl(e*2.2)})`; c.fillRect(0, 0, W, H);
+    c.globalCompositeOperation = 'lighter'; glowOnly(CX, CMID, 360, 0.2*e, 'rgba(120,100,255,A)');
+  }
+}
+
+/* ---------- Relógio e lista de shows ---------- */
+const $ = id => document.getElementById(id);
+const el = { dd: $('dd'), hh: $('hh'), mm: $('mm'), ss: $('ss'), next: $('next'), shows: $('shows') };
+el.shows.innerHTML = ALL.map(s => `
+  <div class="row" data-d="${s.date}">
+    <div class="d"><b>${s.date.slice(8, 10)}</b><span>${MES[+s.date.slice(5, 7) - 1]} · ${wd(s.date)}</span></div>
+    <div class="who">${s.who.map(p => `<img src="${p.photo}" alt="${p.name}">`).join('')}</div>
+    <div class="left"></div>
+  </div>`).join('');
+
+function tick() {
+  const now = Date.now();
+  const up = ALL.find(s => now < s.end);
+  stage.classList.toggle('is-today', !!up && now >= up.start);
+  if (!up) {
+    el.dd.textContent = '000'; el.hh.textContent = el.mm.textContent = el.ss.textContent = '00';
+    el.next.textContent = 'Foi inesquecível. Agora é guardar as lembranças.';
+  } else {
+    const diff = Math.max(0, up.start - now);
+    const d = Math.floor(diff/DAY), h = Math.floor(diff % DAY/36e5), m = Math.floor(diff % 36e5/6e4), s = Math.floor(diff % 6e4/1000);
+    el.dd.textContent = String(d).padStart(3, '0'); el.hh.textContent = String(h).padStart(2, '0');
+    el.mm.textContent = String(m).padStart(2, '0'); el.ss.textContent = String(s).padStart(2, '0');
+    const city = CITY[up.date] ? ' · ' + CITY[up.date] : '';
+    el.next.textContent = now >= up.start ? `Hoje é dia de ${joinNames(up.who.map(p => p.name))}${city}. Bom show!` : `Próximo show: ${dm(up.date)}, ${wd(up.date).toLowerCase()}${city}`;
+  }
+  el.shows.querySelectorAll('.row').forEach(r => {
+    const d = r.dataset.d, s = ALL.find(x => x.date === d);
+    r.classList.toggle('past', now >= s.end);
+    r.querySelector('.left').textContent = leftText(d);
+  });
+}
+const MIRROR = ['dd', 'hh', 'mm', 'ss'].map(k => [el[k], document.getElementById('f' + k)]);
+function setDigits(node, str) {
+  if (node.dataset.v === str) return;
+  node.dataset.v = str; node.innerHTML = [...str].map(ch => `<i>${ch}</i>`).join('');
+}
+function mirror() { MIRROR.forEach(([a, b]) => setDigits(b, a.textContent)); }
+// Ajusta o tamanho dos números do final para o relógio caber inteiro em uma linha, centralizado
+function fitFinale() {
+  const wrap = document.getElementById('fwrap'), fe = document.getElementById('finale'), cs = getComputedStyle(fe);
+  const avail = fe.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;white-space:nowrap;font:400 100px/1 ' + getComputedStyle(document.documentElement).getPropertyValue('--display');
+  document.body.appendChild(probe);
+  let dw = 0;
+  for (const d of '0123456789') { probe.textContent = d; dw = Math.max(dw, probe.getBoundingClientRect().width); }
+  probe.remove();
+  dw = dw/100 + 0.03;
+  const u = stage.clientWidth/478, gap = 18*u;
+  const fs = Math.min(150*u, (avail - 3*gap)/(9*dw));
+  wrap.style.setProperty('--dw', dw.toFixed(3));
+  wrap.style.fontSize = Math.floor(fs) + 'px';
+}
+new ResizeObserver(fitFinale).observe(stage);
+if (document.fonts) { document.fonts.ready.then(fitFinale); document.fonts.addEventListener('loadingdone', fitFinale); }
+setInterval(() => { tick(); mirror(); }, 250); tick(); mirror(); fitFinale();
+
+/* ---------- Toque na bolinha ---------- */
+const toast = $('toast'); let toastTimer;
+cv.addEventListener('pointerdown', e => {
+  if (phase === 'ready' || tP < INTRO_END + 1.8 || tP > T_FIN0) return;
+  const r = cv.getBoundingClientRect(), lx = (e.clientX - r.left)/r.width*W, ly = (e.clientY - r.top)/r.height*H;
+  let best = null, bd = 34;
+  hits.forEach(h => { const d = Math.hypot(h.x - lx, h.y - ly); if (d < bd) { bd = d; best = h; } });
+  if (!best) return;
+  const p = best.p, dates = joinNames(p.shows.map(dm));
+  const when = best.info.nextDate ? `${leftText(best.info.nextDate)} (${dm(best.info.nextDate)})` : 'já foi ao show';
+  toast.textContent = `${p.name} · ${dates} · ${when}`;
+  toast.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => toast.classList.remove('show'), 3200);
+});
+
+/* ---------- Fases ---------- */
+const T_FIN0 = 30.2, T_END = 33.0;         // aos 33 s a apresentação termina e fica só a contagem
+const btn = $('replay'), startBtn = $('start'), audio = $('track'), soundBtn = $('sound');
+const topEl = $('top'), showsEl = $('shows'), finEl = $('finale');
+let phase = 'ready', tP = 0, free = false, audioWait = false, audioWaitAt = 0;
+
+function soundLabel() { soundBtn.textContent = audio.muted ? 'Som desligado' : 'Som ligado'; }
+soundBtn.addEventListener('click', () => { audio.muted = !audio.muted; soundLabel(); });
+
+// Um só relógio (tP, em segundos) conduz imagem e som: 0–6,9 abertura · 6,9–30,2 contagem com as fotos · 30,2–33 final
+function render(t) {
+  if (t < INTRO_END) {
+    drawIntro(t);
+    topEl.style.opacity = showsEl.style.opacity = finEl.style.opacity = 0;
+    return;
+  }
+  const tm = t - INTRO_END;
+  const p = cl((t - T_FIN0)/(T_END - T_FIN0)), e = p*p*(3 - 2*p);
+  drawMain(tm, e);
+  const uiIn = eo((tm - 0.6)/1.3);
+  topEl.style.opacity = uiIn*(1 - cl(e*2.4));
+  topEl.style.transform = `scale(${1 + 0.55*e})`;
+  showsEl.style.opacity = uiIn*(1 - cl(e*3));
+  const fi = cl((e - 0.3)/0.7);
+  finEl.style.opacity = fi;
+  finEl.style.transform = `scale(${0.8 + 0.2*fi*(2 - fi)})`;
+}
+function setEnd(label) { phase = 'end'; btn.textContent = label || 'Rever apresentação'; }
+function startRun() {                           // chamado por toque: o navegador só libera o som após um gesto
+  phase = 'run'; tP = 0; free = false;
+  startBtn.hidden = true; btn.hidden = false; soundBtn.hidden = false; btn.textContent = 'Pular';
+  toast.classList.remove('show'); soundLabel();
+  audioWait = true; audioWaitAt = performance.now();
+  try { audio.currentTime = 0; } catch (err) {}
+  try { const pr = audio.play(); if (pr && pr.catch) pr.catch(() => { audioWait = false; free = true; }); } catch (err) { audioWait = false; free = true; }
+}
+function skipToEnd() { tP = T_END; setEnd(); try { audio.currentTime = T_END; } catch (err) {} }
+startBtn.addEventListener('click', startRun);
+btn.addEventListener('click', () => { if (phase === 'end') startRun(); else skipToEnd(); });
+audio.addEventListener('playing', () => { audioWait = false; });
+
+let last = performance.now();
+function frame(now) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  if (phase === 'ready') {
+    clearBlack();
+    const f = (now/1000) % 2;
+    dot(CX, CMID, 4.2 + 0.6*Math.sin(f*Math.PI), 1, 14 + 8*Math.sin(f*Math.PI));
+  } else if (phase === 'run') {
+    if (audioWait) {                            // espera o som realmente começar para não adiantar a imagem
+      if (now - audioWaitAt > 2000) { audioWait = false; free = true; } else { render(0); return; }
+    }
+    tP += dt;
+    if (!free && !audio.paused && audio.currentTime > 0.05 && Math.abs(audio.currentTime - tP) > 0.1) tP = audio.currentTime;
+    if (tP >= T_END) { tP = T_END; setEnd(); }
+    render(tP);
+  } else render(tP);
+}
+
+// Links diretos: #contagem mostra o final; #t12 (ou #t31.5) congela a apresentação nesse segundo
+const hm = /^#t(\d+(?:\.\d+)?)$/.exec(location.hash);
+if (REDUCED || location.hash === '#contagem') { tP = T_END; startBtn.hidden = true; btn.hidden = false; setEnd(); }
+else if (hm) { tP = Math.min(+hm[1], T_END); startBtn.hidden = true; btn.hidden = false; setEnd(); }
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
