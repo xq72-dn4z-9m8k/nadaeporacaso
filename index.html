@@ -49,7 +49,8 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 .d{display:flex;align-items:baseline;gap:calc(var(--u)*7)}
 .d b{font:400 calc(var(--u)*26)/1 var(--display)}
 .d span{white-space:nowrap;font:500 calc(var(--u)*11)/1 var(--body);letter-spacing:.14em;color:var(--dim)}
-.who{display:flex;padding-left:calc(var(--u)*6)}
+.who{display:flex;padding-left:calc(var(--u)*6);min-width:0}
+.left{white-space:nowrap}
 .who img{width:calc(var(--u)*26);height:calc(var(--u)*26);border-radius:50%;object-fit:cover;border:calc(var(--u)*1.6) solid #05050f;margin-left:calc(var(--u)*-7);background:#222}
 .who img:first-child{margin-left:0}
 .left{font:500 calc(var(--u)*13)/1 var(--body);font-variant-numeric:tabular-nums;color:var(--white)}
@@ -99,7 +100,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 
   <header id="top" class="ui">
     <p class="kicker">NADA É POR ACASO</p>
-    <p class="sub">Sandy &amp; Junior · Julho de 2027</p>
+    <p class="sub">Sandy &amp; Junior · Julho e Outubro de 2027</p>
     <div id="clock" aria-live="off">
       <div class="unit"><span class="num" id="dd">000</span><span class="lab">DIAS</span></div>
       <div class="unit"><span class="num" id="hh">00</span><span class="lab">HORAS</span></div>
@@ -115,7 +116,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-acti
 
   <section id="finale">
     <p class="fk">NADA É POR ACASO</p>
-    <p class="fs">Sandy &amp; Junior · Julho de 2027</p>
+    <p class="fs">Sandy &amp; Junior · Julho e Outubro de 2027</p>
     <div id="fclock"><div id="fwrap">
       <div class="fu"><span class="fn" id="fdd">000</span><span class="fl">DIAS</span></div>
       <div class="fu"><span class="fn" id="fhh">00</span><span class="fl">HORAS</span></div>
@@ -140,19 +141,20 @@ const DAY = 864e5;
 const START = Date.parse('2026-12-02T00:00:00-03:00');          // dia em que a contagem começou
 const PEOPLE = [
   // ring: anel de saída (0-2) · spread: tamanho da órbita · slot: posição angular para ninguém se sobrepor
-  { id:'daniel', name:'Daniel', photo:'photos/daniel.jpg', shows:['2027-07-11','2027-07-25'], ring:0, spread:1.0, slot:0 },
-  { id:'kayo', name:'Kayo', photo:'photos/kayo.jpg', shows:['2027-07-09'], ring:1, spread:0.45, slot:1 },
-  { id:'dayane', name:'Dayane', photo:'photos/dayane.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:2 },
-  { id:'junior', name:'Junior', photo:'photos/junior.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:3 },
-  { id:'marcela', name:'Marcela', photo:'photos/marcela.jpg', shows:['2027-07-09'], ring:1, spread:0.45, slot:4 },
-  { id:'alef', name:'Alef', photo:'photos/alef.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:5 },
-  { id:'luis', name:'Luis', photo:'photos/luis.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:6 },
-  { id:'isis', name:'Isis', photo:'photos/isis.jpg', shows:['2027-07-25'], ring:1, spread:0.6, slot:7 },
-  { id:'matheus', name:'Matheus', photo:'photos/matheus.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:8 },
+  { id:'daniel', name:'Daniel', photo:'photos/daniel.jpg', shows:['2027-07-11','2027-07-25','2027-10-02'], ring:0, spread:1.0, slot:0 },
+  { id:'dayane', name:'Dayane', photo:'photos/dayane.jpg', shows:['2027-10-02'], ring:1, spread:0.75, slot:1 },
+  { id:'irae', name:'Iraê', photo:'photos/irae.jpg', shows:['2027-07-01','2027-10-02'], ring:2, spread:0.5, slot:2 },
+  { id:'leopoldo', name:'Leopoldo', photo:'photos/leopoldo.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:3 },
+  { id:'marcela', name:'Marcela', photo:'photos/marcela.jpg', shows:['2027-10-02'], ring:1, spread:0.75, slot:4 },
+  { id:'isis', name:'Isis', photo:'photos/isis.jpg', shows:['2027-07-25'], ring:2, spread:0.5, slot:5 },
+  { id:'junior', name:'Junior', photo:'photos/junior.jpg', shows:['2027-07-11','2027-10-02'], ring:0, spread:1.0, slot:6 },
+  { id:'kayo', name:'Kayo', photo:'photos/kayo.jpg', shows:['2027-10-02'], ring:1, spread:0.75, slot:7 },
+  { id:'matheus', name:'Matheus', photo:'photos/matheus.jpg', shows:['2027-10-02'], ring:2, spread:0.5, slot:8 },
   { id:'rebecca', name:'Rebecca', photo:'photos/rebecca.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:9 },
-  { id:'leopoldo', name:'Leopoldo', photo:'photos/leopoldo.jpg', shows:['2027-07-09','2027-07-11'], ring:1, spread:0.45, slot:10 },
-  { id:'hafisa', name:'Hafisa', photo:'photos/hafisa.jpg', shows:['2027-07-11'], ring:2, spread:0.75, slot:11 },
-  { id:'irae', name:'Iraê', photo:'photos/irae.jpg', shows:['2027-07-01','2027-07-23'], ring:0, spread:0.6, slot:12 }
+  { id:'christian', name:'Christian', photo:'photos/christian.jpg', shows:['2027-10-02'], ring:1, spread:0.75, slot:10 },
+  { id:'hafisa', name:'Hafisa', photo:'photos/hafisa.jpg', shows:['2027-10-02'], ring:2, spread:0.5, slot:11 },
+  { id:'luis', name:'Luis', photo:'photos/luis.jpg', shows:['2027-07-11'], ring:0, spread:1.0, slot:12 },
+  { id:'alef', name:'Alef', photo:'photos/alef.jpg', shows:['2027-10-02'], ring:1, spread:0.75, slot:13 }
 ];
 const TIME = { '2027-07-01': '19:30' };   // horário de Brasília; sem entrada = 00:00
 const CITY = {};   // ex.: CITY['2027-07-01'] = 'Brasília'
@@ -296,7 +298,7 @@ function drawMain(tm, e) {
     const w = (0.22 + 0.55*(1 - info.s))*speed;
     const th0 = p.slot*2*Math.PI/PEOPLE.length + (INTRO_END - 5.3)*0.12*dir;
     const th = th0 + dir*tm*w;
-    const rx = R + (186 - R)*p.spread*q, ry = R + (172 - R)*p.spread*q, cy = CY[p.ring] + (CMID - CY[p.ring])*q;
+    const rx = R + (186 - R)*p.spread*q, ry = R + (204 - R)*p.spread*q, cy = CY[p.ring] + (CMID - CY[p.ring])*q;
     const x = CX + rx*Math.cos(th), y = cy + ry*Math.sin(th);
     // rastro
     for (let j = 1; j <= 12; j++) {
@@ -346,6 +348,19 @@ el.shows.innerHTML = ALL.map(s => `
     <div class="left"></div>
   </div>`).join('');
 
+// Lista de shows: se há muitas fotos no dia, elas se sobrepõem parcialmente (como um baralho) em vez de mudar de tamanho
+function fitWho() {
+  const u = stage.clientWidth/478;
+  el.shows.querySelectorAll('.who').forEach(w => {
+    const imgs = [...w.querySelectorAll('img')], n = imgs.length; if (n < 2) return;
+    const size = imgs[0].getBoundingClientRect().width, avail = w.clientWidth - 6*u - 10*u;   // largura real da foto (com borda) e folga até o texto
+    const step = Math.min(size - 7*u, Math.max(6*u, (avail - size)/(n - 1)));
+    imgs.forEach((im, i) => { im.style.marginLeft = i ? (step - size).toFixed(2) + 'px' : '0'; });
+  });
+}
+new ResizeObserver(fitWho).observe(stage);
+if (document.fonts) document.fonts.ready.then(fitWho);
+
 function tick() {
   const now = Date.now();
   const up = ALL.find(s => now < s.end);
@@ -391,7 +406,7 @@ function fitFinale() {
 }
 new ResizeObserver(fitFinale).observe(stage);
 if (document.fonts) { document.fonts.ready.then(fitFinale); document.fonts.addEventListener('loadingdone', fitFinale); }
-setInterval(() => { tick(); mirror(); }, 250); tick(); mirror(); fitFinale();
+setInterval(() => { tick(); mirror(); }, 250); tick(); mirror(); fitFinale(); fitWho();
 
 /* ---------- Toque na bolinha ---------- */
 const toast = $('toast'); let toastTimer;
